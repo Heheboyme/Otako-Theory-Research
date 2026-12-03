@@ -1,4 +1,6 @@
-# O-Ta-Ko Theory Research
+# Otako – Divine Path Portal
+
+**Research project:** O-Ta-Ko Theory
 
 **Official research portal:** https://o-ta-ko-web.web.app/
 
