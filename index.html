@@ -2611,20 +2611,69 @@ FIREBASE RULES:
     $('#calcDetail').innerHTML='<div class="branch-grid">'+traces.map(function(t,i){return '<div class="branch-card"><h4>Ô '+(i+1)+' → <span class="state-pill">'+t.state+'</span></h4><div class="trace">'+esc(t.lines.join('\n'))+'</div></div>'}).join('')+'</div>';
     currentCase=no;$('#caseNo').value=no;renderRows($('#caseSearch').value);
   }
+  function searchAliases(token){
+    var raw=String(token).trim(),items=[raw],num;
+    // Accept decimal notation (1.5) and the source's dot-stripped notation (15).
+    if(/^-?\\d+(?:\\.\\d*)?$/.test(raw)){
+      num=Number(raw);
+      if(isFinite(num)){
+        var canonical=String(num);
+        if(items.indexOf(canonical)===-1)items.push(canonical);
+        var compact=canonical.replace(/\\./g,'');
+        if(items.indexOf(compact)===-1)items.push(compact);
+      }
+      var rawCompact=raw.replace(/\\./g,'');
+      if(items.indexOf(rawCompact)===-1)items.push(rawCompact);
+    }
+    return items;
+  }
+  function parseSearchSequence(q){
+    var raw=String(q||'').trim();
+    if(!raw)return null;
+    // Commas, semicolons and spaces may separate values; decimal points stay inside a value.
+    var parts=raw.split(/[;,\\s]+/).filter(function(x){return x.length>0});
+    if(!parts.length)return null;
+    for(var i=0;i<parts.length;i++)if(!/^-?\\d+(?:\\.\\d*)?$/.test(parts[i]))return null;
+    return parts.map(searchAliases);
+  }
+  function hasSequence(permutation,sequence){
+    if(!sequence)return true;
+    if(sequence.length>permutation.length)return false;
+    for(var start=0;start<=permutation.length-sequence.length;start++){
+      var matched=true;
+      for(var j=0;j<sequence.length;j++){
+        if(sequence[j].indexOf(String(permutation[start+j]))===-1){matched=false;break;}
+      }
+      if(matched)return true;
+    }
+    return false;
+  }
   function renderRows(q){
-    q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';var perms=allPerms(active),audit=auditCache[active],query=q.trim().toLowerCase(),shown=0,first=null,last=null;
-    // Search the complete 5,040-case space; limit only the rendered matches, not the scan.
+    q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';
+    var perms=allPerms(active),audit=auditCache[active],query=String(q).trim().toLowerCase();
+    var sequence=parseSearchSequence(q),shown=0,totalMatches=0,first=null,last=null;
+    // Scan all 5,040 permutations. Only the displayed table is capped at 80 rows.
     for(var i=0;i<perms.length;i++){
-      var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)],label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
-      if(query && label.toLowerCase().indexOf(query)===-1)continue;
-      if(shown>=80)break;
+      var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)];
+      var label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
+      var matches=sequence?hasSequence(p,sequence):(!query||label.toLowerCase().indexOf(query)!==-1);
+      if(!matches)continue;
+      totalMatches++;
+      if(shown>=80)continue;
       if(first===null)first=i+1;last=i+1;shown++;
       var sig=audit?audit.states[i]:'—',tr=document.createElement('tr');
       if(i+1===currentCase)tr.className='active-row';
       tr.innerHTML='<td>'+String(i+1)+'</td><td>'+g[0].join(',')+'</td><td>'+g[1].join(',')+'</td><td>'+g[2].join(',')+'</td><td>'+sig+'</td><td><button type="button" data-case="'+(i+1)+'">Mở</button></td>';
       tbody.appendChild(tr);
     }
-    $('#caseRange').textContent=query?'hiển thị '+shown+' kết quả khớp (tối đa 80)':(first||0)+'–'+(last||0)+' / 5.040 hiển thị';
+    if(query&&totalMatches===0){
+      var empty=document.createElement('tr');
+      empty.innerHTML='<td colspan="6" style="text-align:center;padding:18px;color:#6b7280">Không tìm thấy dãy số này trong 5.040 XS. Kiểm tra thứ tự hoặc dấu phân cách nhé.</td>';
+      tbody.appendChild(empty);
+    }
+    $('#caseRange').textContent=query
+      ?('Tìm thấy '+totalMatches.toLocaleString('vi-VN')+' kết quả'+(totalMatches>80?' · đang hiển thị 80 đầu tiên':''))
+      :(first||0)+'–'+(last||0)+' / 5.040 hiển thị';
   }
   function auditFn(fn,done){
     if(auditCache[fn]){done(auditCache[fn]);return}
