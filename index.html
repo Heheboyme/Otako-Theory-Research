@@ -2614,15 +2614,15 @@ FIREBASE RULES:
   function searchAliases(token){
     var raw=String(token).trim(),items=[raw],num;
     // Accept decimal notation (1.5) and the source's dot-stripped notation (15).
-    if(/^-?\\d+(?:\\.\\d*)?$/.test(raw)){
+    if(/^-?\d+(?:\.\d*)?$/.test(raw)){
       num=Number(raw);
       if(isFinite(num)){
         var canonical=String(num);
         if(items.indexOf(canonical)===-1)items.push(canonical);
-        var compact=canonical.replace(/\\./g,'');
+        var compact=canonical.replace(/\./g,'');
         if(items.indexOf(compact)===-1)items.push(compact);
       }
-      var rawCompact=raw.replace(/\\./g,'');
+      var rawCompact=raw.replace(/\./g,'');
       if(items.indexOf(rawCompact)===-1)items.push(rawCompact);
     }
     return items;
@@ -2631,9 +2631,9 @@ FIREBASE RULES:
     var raw=String(q||'').trim();
     if(!raw)return null;
     // Commas, semicolons and spaces may separate values; decimal points stay inside a value.
-    var parts=raw.split(/[;,\\s]+/).filter(function(x){return x.length>0});
+    var parts=raw.split(/[;,\s]+/).filter(function(x){return x.length>0});
     if(!parts.length)return null;
-    for(var i=0;i<parts.length;i++)if(!/^-?\\d+(?:\\.\\d*)?$/.test(parts[i]))return null;
+    for(var i=0;i<parts.length;i++)if(!/^-?\d+(?:\.\d*)?$/.test(parts[i]))return null;
     return parts.map(searchAliases);
   }
   function hasSequence(permutation,sequence){
