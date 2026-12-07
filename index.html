@@ -2613,9 +2613,11 @@ FIREBASE RULES:
   }
   function renderRows(q){
     q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';var perms=allPerms(active),audit=auditCache[active],query=q.trim().toLowerCase(),shown=0,first=null,last=null;
-    for(var i=0;i<perms.length && shown<80;i++){
+    // Search the complete 5,040-case space; limit only the rendered matches, not the scan.
+    for(var i=0;i<perms.length;i++){
       var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)],label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
       if(query && label.toLowerCase().indexOf(query)===-1)continue;
+      if(shown>=80)break;
       if(first===null)first=i+1;last=i+1;shown++;
       var sig=audit?audit.states[i]:'—',tr=document.createElement('tr');
       if(i+1===currentCase)tr.className='active-row';
@@ -2660,6 +2662,15 @@ FIREBASE RULES:
     $('#nextCaseBtn').onclick=function(){if(currentCase<5040)caseResult(currentCase+1)};
     $('#caseNo').onkeydown=function(e){e=e||window.event;if(e.key==='Enter'||e.keyCode===13)$('#showCaseBtn').click()};
     $('#caseSearch').oninput=function(){renderRows(this.value)};
+    $('#caseSearch').onkeydown=function(e){
+      e=e||window.event;
+      if(e.key==='Enter'||e.keyCode===13){
+        e.preventDefault();
+        renderRows(this.value);
+        var firstMatch=$('#caseRows').querySelector('button[data-case]');
+        if(firstMatch)caseResult(Number(firstMatch.getAttribute('data-case')));
+      }
+    };
     $('#caseRows').onclick=function(e){e=e||window.event;var t=e.target||e.srcElement;while(t&&t!==this&&(!t.getAttribute||!t.getAttribute('data-case')))t=t.parentNode;if(t&&t.getAttribute){var n=t.getAttribute('data-case');if(n)caseResult(Number(n))}};
     $('#auditBtn').onclick=function(){
       try{auditFn(active,showAudit)}catch(err){$('#auditProgress').hidden=true;$('#calcDetail').innerHTML='<div class="branch-card"><h4>Audit error</h4><div class="trace">'+esc(err.stack||err.message||String(err))+'</div></div>'}
