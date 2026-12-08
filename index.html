@@ -2515,7 +2515,7 @@ FIREBASE RULES:
     2:[['1','2',''],['2','1','Loại'],['3','6',''],['4','8',''],['5','10',''],['6','12',''],['7','14',''],['8','16','']]
   };
   var FORMULAS={6:'6, 3, 2, 15, 12, 42, 48',2:'2, 6, 8, 10, 12, 14, 16'};
-  var active=6, currentCase=1;
+  var active=6, currentCase=1, searchAnchorCase=null;
   var permsCache={}, auditCache={};
   function $(s){return document.querySelector(s)}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -2652,12 +2652,14 @@ FIREBASE RULES:
     q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';
     var perms=allPerms(active),audit=auditCache[active],query=String(q).trim().toLowerCase();
     var sequence=parseSearchSequence(q),matchesList=[];
-    // Search the entire 5,040-case space, then rank matches by distance from the currently open XS.
+    // Keep the original search anchor even after Enter opens a matching XS.
+    var sortAnchor=searchAnchorCase===null?currentCase:searchAnchorCase;
+    // Search the entire 5,040-case space, then rank matches by distance from the search anchor.
     for(var i=0;i<perms.length;i++){
       var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)];
       var label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
       var matches=sequence?hasSequence(p,sequence):(!query||label.toLowerCase().indexOf(query)!==-1);
-      if(matches)matchesList.push({no:i+1,p:p,g:g,distance:Math.abs((i+1)-currentCase)});
+      if(matches)matchesList.push({no:i+1,p:p,g:g,distance:Math.abs((i+1)-sortAnchor)});
     }
     matchesList.sort(function(a,b){return a.distance-b.distance||a.no-b.no;});
     var shown=0,limit=Math.min(80,matchesList.length);
@@ -2711,11 +2713,19 @@ FIREBASE RULES:
     $('#prevCaseBtn').onclick=function(){if(currentCase>1)caseResult(currentCase-1)};
     $('#nextCaseBtn').onclick=function(){if(currentCase<5040)caseResult(currentCase+1)};
     $('#caseNo').onkeydown=function(e){e=e||window.event;if(e.key==='Enter'||e.keyCode===13)$('#showCaseBtn').click()};
-    $('#caseSearch').oninput=function(){renderRows(this.value)};
+    $('#caseSearch').oninput=function(){
+      if(this.value.trim()){
+        if(searchAnchorCase===null)searchAnchorCase=currentCase;
+      }else{
+        searchAnchorCase=null;
+      }
+      renderRows(this.value);
+    };
     $('#caseSearch').onkeydown=function(e){
       e=e||window.event;
       if(e.key==='Enter'||e.keyCode===13){
         e.preventDefault();
+        if(this.value.trim()&&searchAnchorCase===null)searchAnchorCase=currentCase;
         renderRows(this.value);
         var firstMatch=$('#caseRows').querySelector('button[data-case]');
         if(firstMatch)caseResult(Number(firstMatch.getAttribute('data-case')));
