@@ -2515,7 +2515,7 @@ FIREBASE RULES:
     2:[['1','2',''],['2','1','Loại'],['3','6',''],['4','8',''],['5','10',''],['6','12',''],['7','14',''],['8','16','']]
   };
   var FORMULAS={6:'6, 3, 2, 15, 12, 42, 48',2:'2, 6, 8, 10, 12, 14, 16'};
-  var active=6, currentCase=1, searchAnchorCase=null;
+  var active=6, currentCase=1;
   var permsCache={}, auditCache={};
   function $(s){return document.querySelector(s)}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -2638,13 +2638,19 @@ FIREBASE RULES:
   }
   function hasSequence(permutation,sequence){
     if(!sequence)return true;
-    if(sequence.length>permutation.length)return false;
-    for(var start=0;start<=permutation.length-sequence.length;start++){
-      var matched=true;
-      for(var j=0;j<sequence.length;j++){
-        if(sequence[j].indexOf(String(permutation[start+j]))===-1){matched=false;break;}
+    // A search sequence must stay inside one XS cell: 3 values in Ô1, up to 2 in Ô2 or Ô3.
+    if(sequence.length>3)return false;
+    var groups=[permutation.slice(0,3),permutation.slice(3,5),permutation.slice(5,7)];
+    for(var gi=0;gi<groups.length;gi++){
+      var group=groups[gi];
+      if(sequence.length>group.length)continue;
+      for(var start=0;start<=group.length-sequence.length;start++){
+        var matched=true;
+        for(var j=0;j<sequence.length;j++){
+          if(sequence[j].indexOf(String(group[start+j]))===-1){matched=false;break;}
+        }
+        if(matched)return true;
       }
-      if(matched)return true;
     }
     return false;
   }
@@ -2652,16 +2658,13 @@ FIREBASE RULES:
     q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';
     var perms=allPerms(active),audit=auditCache[active],query=String(q).trim().toLowerCase();
     var sequence=parseSearchSequence(q),matchesList=[];
-    // Keep the original search anchor even after Enter opens a matching XS.
-    var sortAnchor=searchAnchorCase===null?currentCase:searchAnchorCase;
-    // Search the entire 5,040-case space, then rank matches by distance from the search anchor.
+    // Search all 5,040 XS; preserve the original XS numbering and order.
     for(var i=0;i<perms.length;i++){
       var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)];
       var label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
       var matches=sequence?hasSequence(p,sequence):(!query||label.toLowerCase().indexOf(query)!==-1);
-      if(matches)matchesList.push({no:i+1,p:p,g:g,distance:Math.abs((i+1)-sortAnchor)});
+      if(matches)matchesList.push({no:i+1,p:p,g:g});
     }
-    matchesList.sort(function(a,b){return a.distance-b.distance||a.no-b.no;});
     var shown=0,limit=Math.min(80,matchesList.length);
     for(var j=0;j<limit;j++){
       var item=matchesList[j],sig=audit?audit.states[item.no-1]:'—',tr=document.createElement('tr');
@@ -2671,12 +2674,12 @@ FIREBASE RULES:
     }
     if(query&&matchesList.length===0){
       var empty=document.createElement('tr');
-      empty.innerHTML='<td colspan="6" style="text-align:center;padding:18px;color:#6b7280">Không tìm thấy dãy số này trong 5.040 XS. Kiểm tra thứ tự hoặc dấu phân cách nhé.</td>';
+      empty.innerHTML='<td colspan="6" style="text-align:center;padding:18px;color:#6b7280">Không tìm thấy dãy số này trong một Ô XS. Hãy kiểm tra thứ tự hoặc dấu phân cách nhé.</td>';
       tbody.appendChild(empty);
     }
     $('#caseRange').textContent=query
-      ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả gần mốc XS '+String(sortAnchor).padStart(4,'0')+' đang hiển thị')
-      :(shown?'Hiển thị '+shown+' XS gần số '+currentCase:'0 XS');
+      ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả đầu tiên theo số XS gốc')
+      :(shown?'Hiển thị '+shown+' XS đầu tiên theo số XS gốc':'0 XS');
   }
   function auditFn(fn,done){
     if(auditCache[fn]){done(auditCache[fn]);return}
@@ -2713,19 +2716,11 @@ FIREBASE RULES:
     $('#prevCaseBtn').onclick=function(){if(currentCase>1)caseResult(currentCase-1)};
     $('#nextCaseBtn').onclick=function(){if(currentCase<5040)caseResult(currentCase+1)};
     $('#caseNo').onkeydown=function(e){e=e||window.event;if(e.key==='Enter'||e.keyCode===13)$('#showCaseBtn').click()};
-    $('#caseSearch').oninput=function(){
-      if(this.value.trim()){
-        if(searchAnchorCase===null)searchAnchorCase=currentCase;
-      }else{
-        searchAnchorCase=null;
-      }
-      renderRows(this.value);
-    };
+    $('#caseSearch').oninput=function(){renderRows(this.value)};
     $('#caseSearch').onkeydown=function(e){
       e=e||window.event;
       if(e.key==='Enter'||e.keyCode===13){
         e.preventDefault();
-        if(this.value.trim()&&searchAnchorCase===null)searchAnchorCase=currentCase;
         renderRows(this.value);
         var firstMatch=$('#caseRows').querySelector('button[data-case]');
         if(firstMatch)caseResult(Number(firstMatch.getAttribute('data-case')));
