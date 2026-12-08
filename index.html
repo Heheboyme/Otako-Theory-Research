@@ -2638,19 +2638,24 @@ FIREBASE RULES:
   }
   function hasSequence(permutation,sequence){
     if(!sequence)return true;
-    // A search sequence must stay inside one XS cell: 3 values in Ô1, up to 2 in Ô2 or Ô3.
+    // Search by complete XS cell width: one value may occur anywhere,
+    // two values must form an entire Ô2/Ô3 cell, and three values must form Ô1.
     if(sequence.length>3)return false;
     var groups=[permutation.slice(0,3),permutation.slice(3,5),permutation.slice(5,7)];
     for(var gi=0;gi<groups.length;gi++){
       var group=groups[gi];
-      if(sequence.length>group.length)continue;
-      for(var start=0;start<=group.length-sequence.length;start++){
-        var matched=true;
-        for(var j=0;j<sequence.length;j++){
-          if(sequence[j].indexOf(String(group[start+j]))===-1){matched=false;break;}
+      if(sequence.length===1){
+        for(var si=0;si<group.length;si++){
+          if(sequence[0].indexOf(String(group[si]))!==-1)return true;
         }
-        if(matched)return true;
+        continue;
       }
+      if(sequence.length!==group.length)continue;
+      var matched=true;
+      for(var j=0;j<sequence.length;j++){
+        if(sequence[j].indexOf(String(group[j]))===-1){matched=false;break;}
+      }
+      if(matched)return true;
     }
     return false;
   }
