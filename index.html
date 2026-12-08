@@ -2675,7 +2675,7 @@ FIREBASE RULES:
       tbody.appendChild(empty);
     }
     $('#caseRange').textContent=query
-      ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả gần XS '+String(currentCase).padStart(4,'0')+' đang hiển thị')
+      ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả gần mốc XS '+String(sortAnchor).padStart(4,'0')+' đang hiển thị')
       :(shown?'Hiển thị '+shown+' XS gần số '+currentCase:'0 XS');
   }
   function auditFn(fn,done){
