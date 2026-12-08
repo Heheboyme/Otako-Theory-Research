@@ -2685,6 +2685,9 @@ FIREBASE RULES:
     $('#caseRange').textContent=query
       ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả đầu tiên theo số XS gốc')
       :(shown?'Hiển thị '+shown+' XS đầu tiên theo số XS gốc':'0 XS');
+    // Return matches in numeric XS order so Enter opens the actual first match,
+    // never a previously selected case or a proximity-sorted row.
+    return matchesList;
   }
   function auditFn(fn,done){
     if(auditCache[fn]){done(auditCache[fn]);return}
@@ -2726,9 +2729,11 @@ FIREBASE RULES:
       e=e||window.event;
       if(e.key==='Enter'||e.keyCode===13){
         e.preventDefault();
-        renderRows(this.value);
-        var firstMatch=$('#caseRows').querySelector('button[data-case]');
-        if(firstMatch)caseResult(Number(firstMatch.getAttribute('data-case')));
+        if(e.stopPropagation)e.stopPropagation();
+        var matches=renderRows(this.value);
+        // The result array is the source of truth. Do not infer the target
+        // from a DOM button, the current XS, or any search-distance anchor.
+        if(matches.length)caseResult(matches[0].no);
       }
     };
     $('#caseRows').onclick=function(e){e=e||window.event;var t=e.target||e.srcElement;while(t&&t!==this&&(!t.getAttribute||!t.getAttribute('data-case')))t=t.parentNode;if(t&&t.getAttribute){var n=t.getAttribute('data-case');if(n)caseResult(Number(n))}};
