@@ -2651,29 +2651,30 @@ FIREBASE RULES:
   function renderRows(q){
     q=q||'';var tbody=$('#caseRows');tbody.innerHTML='';
     var perms=allPerms(active),audit=auditCache[active],query=String(q).trim().toLowerCase();
-    var sequence=parseSearchSequence(q),shown=0,totalMatches=0,first=null,last=null;
-    // Scan all 5,040 permutations. Only the displayed table is capped at 80 rows.
+    var sequence=parseSearchSequence(q),matchesList=[];
+    // Search the entire 5,040-case space, then rank matches by distance from the currently open XS.
     for(var i=0;i<perms.length;i++){
       var p=perms[i],g=[p.slice(0,3),p.slice(3,5),p.slice(5,7)];
       var label=(i+1)+': '+g[0].join(',')+' ; '+g[1].join(',')+' ; '+g[2].join(',');
       var matches=sequence?hasSequence(p,sequence):(!query||label.toLowerCase().indexOf(query)!==-1);
-      if(!matches)continue;
-      totalMatches++;
-      if(shown>=80)continue;
-      if(first===null)first=i+1;last=i+1;shown++;
-      var sig=audit?audit.states[i]:'—',tr=document.createElement('tr');
-      if(i+1===currentCase)tr.className='active-row';
-      tr.innerHTML='<td>'+String(i+1)+'</td><td>'+g[0].join(',')+'</td><td>'+g[1].join(',')+'</td><td>'+g[2].join(',')+'</td><td>'+sig+'</td><td><button type="button" data-case="'+(i+1)+'">Mở</button></td>';
-      tbody.appendChild(tr);
+      if(matches)matchesList.push({no:i+1,p:p,g:g,distance:Math.abs((i+1)-currentCase)});
     }
-    if(query&&totalMatches===0){
+    matchesList.sort(function(a,b){return a.distance-b.distance||a.no-b.no;});
+    var shown=0,limit=Math.min(80,matchesList.length);
+    for(var j=0;j<limit;j++){
+      var item=matchesList[j],sig=audit?audit.states[item.no-1]:'—',tr=document.createElement('tr');
+      if(item.no===currentCase)tr.className='active-row';
+      tr.innerHTML='<td>'+String(item.no)+'</td><td>'+item.g[0].join(',')+'</td><td>'+item.g[1].join(',')+'</td><td>'+item.g[2].join(',')+'</td><td>'+sig+'</td><td><button type="button" data-case="'+item.no+'">Mở</button></td>';
+      tbody.appendChild(tr);shown++;
+    }
+    if(query&&matchesList.length===0){
       var empty=document.createElement('tr');
       empty.innerHTML='<td colspan="6" style="text-align:center;padding:18px;color:#6b7280">Không tìm thấy dãy số này trong 5.040 XS. Kiểm tra thứ tự hoặc dấu phân cách nhé.</td>';
       tbody.appendChild(empty);
     }
     $('#caseRange').textContent=query
-      ?('Tìm thấy '+totalMatches.toLocaleString('vi-VN')+' kết quả'+(totalMatches>80?' · đang hiển thị 80 đầu tiên':''))
-      :(first||0)+'–'+(last||0)+' / 5.040 hiển thị';
+      ?('Tìm thấy '+matchesList.length.toLocaleString('vi-VN')+' kết quả · '+shown+' kết quả gần XS '+String(currentCase).padStart(4,'0')+' đang hiển thị')
+      :(shown?'Hiển thị '+shown+' XS gần số '+currentCase:'0 XS');
   }
   function auditFn(fn,done){
     if(auditCache[fn]){done(auditCache[fn]);return}
